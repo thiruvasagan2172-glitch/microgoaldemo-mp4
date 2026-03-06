@@ -1,0 +1,481 @@
+MicroGoals – Secure Goal Management Backend API
+
+Team ID : SWTID-2026-8505
+Team Size : 5
+Team Leader : THIRUVASAGAN P
+Team member : RAHUL R
+Team member : SHAND K
+Team member : SARAN K
+Team member : RANJITH C
+
+Technology: Node.js + Express.js + MongoDB + JWT
+
+1. Introduction
+
+MicroGoals is a secure backend RESTful API developed using Node.js, Express.js, and MongoDB. The application allows users to register, log in, and manage their personal goals through CRUD operations.
+
+Security is implemented using JSON Web Token (JWT) authentication to ensure that only authorized users can access protected routes.
+
+The system is designed using the MVC (Model–View–Controller) architecture, ensuring scalability, maintainability, and structured code organization.
+
+2. Project Objective
+
+The main objective of the MicroGoals backend system is to provide:
+
+Secure user authentication
+
+User-specific goal management
+
+RESTful API architecture
+
+Proper authorization and data protection
+
+Centralized error handling
+
+3. Technologies Used
+Technology	Purpose
+Node.js	JavaScript runtime environment
+Express.js	Backend web framework
+MongoDB	NoSQL database
+Mongoose	MongoDB object modeling
+JSON Web Token (JWT)	User authentication
+bcryptjs	Password hashing
+dotenv	Environment variable management
+Thunder Client	API testing
+4. System Architecture
+Technical Architecture
+
+Runtime Environment: Node.js
+
+Backend Framework: Express.js
+
+Database: MongoDB
+
+Authentication: JWT
+
+Architecture Pattern: MVC
+
+5. Project Architecture
+Client
+   │
+   │ HTTP Requests
+   ▼
+Express Server
+   │
+   ├── Routes
+   │       │
+   │       ▼
+   │   Controllers
+   │       │
+   │       ▼
+   │     Models
+   │       │
+   │       ▼
+   │    MongoDB
+   │
+   ├── Authentication Middleware
+   └── Error Middleware
+
+6. Entity Relationship Diagram (ER Diagram)
+Entities
+1. User
+
+Attributes:
+
+_id
+
+name
+
+email
+
+password
+
+2. Goal
+
+Attributes:
+
+_id
+
+title
+
+completed
+
+userId (Reference to User)
+
+Relationship
+User (1) ----------- (Many) Goals
+
+
+One user can create multiple goals.
+
+7. Features
+
+User Registration
+
+Secure Login with JWT
+
+Create Goal
+
+Update Goal
+
+Delete Goal
+
+View User-specific Goals
+
+Protected Routes
+
+Centralized Error Handling
+
+8. User Flow
+1. User registers
+2. User logs in
+3. Server generates JWT token
+4. User sends token in request header
+5. Authentication middleware verifies token
+6. User accesses protected APIs
+7. User performs CRUD operations on goals
+
+9. Roles and Responsibilities
+Role	Responsibility
+User	Register, Login, Manage Goals
+Developer	Develop and test APIs
+10. Project Folder Structure
+MicroGoals/
+│
+├── middleware/
+│   ├── authMiddleware.js
+│   └── errorMiddleware.js
+│
+├── Schema/
+│   ├── User.js
+│   └── GoalSchema.js
+│
+├── models/
+│   ├── userModel.js
+│   └── goalModel.js
+│
+├── routes/
+│   ├── authRoutes.js
+│   └── goalRoutes.js
+│
+├── .env
+├── index.js
+└── package.json
+
+11. Project Setup
+Step 1: Initialize Project
+npm init -y
+
+Step 2: Install Dependencies
+npm install express mongoose jsonwebtoken bcryptjs dotenv
+
+Step 3: Start Server
+node server.js
+
+12. Backend Development
+12.1 Express Server
+
+An Express server was created to:
+
+Handle HTTP requests
+
+Manage routes
+
+Connect middleware
+
+Enable JSON parsing
+
+Example:
+
+const express = require("express");
+const app = express();
+
+app.use(express.json());
+
+12.2 MongoDB Connection
+
+MongoDB is connected using Mongoose.
+
+Example:
+
+mongoose.connect(process.env.MONGO_URI)
+.then(() => console.log("MongoDB Connected"))
+.catch(err => console.log(err));
+
+
+The connection string is stored in a .env file.
+
+13. Authentication APIs
+
+Two authentication APIs were implemented.
+
+1. Register User
+
+Allows new users to create an account.
+
+Steps:
+
+Accept name, email, password
+
+Hash password using bcrypt
+
+Store user in database
+
+2. Login User
+
+Allows users to log into the system.
+
+Steps:
+
+Verify email and password
+
+Generate JWT token
+
+Return token to user
+
+14. Goal CRUD APIs
+
+Goal APIs allow authenticated users to manage their goals.
+
+All routes are protected using Authentication Middleware.
+
+14.1 Create Goal
+
+Allows users to create a new goal.
+
+router.post("/create", authmiddleware, async (req, res, next) => {
+try {
+const { title } = req.body;
+
+const goal = new goalModel({
+title: title,
+user: req.user,
+});
+
+await goal.save();
+
+res.status(200).json({
+success: true,
+data: goal,
+});
+
+} catch (err) {
+return next(err);
+}
+});
+
+14.2 Read Goal
+
+Fetch a specific goal belonging to the authenticated user.
+
+router.get("/:id", authmiddleware, async (req, res, next) => {
+try {
+
+const id = req.params.id;
+
+const data = await goalModel.findOne({
+_id: id,
+user: req.user,
+});
+
+res.status(200).json({
+success: true,
+data: data,
+});
+
+} catch (error) {
+return next(error);
+}
+});
+
+14.3 Update Goal
+
+Allows the user to update the completion status of a goal.
+
+router.put("/:id", authmiddleware, async (req, res, next) => {
+try {
+
+const goal = await goalModel.findOneAndUpdate(
+{ _id: req.params.id, user: req.user },
+{ completed: req.body.completed },
+{ new: true }
+);
+
+res.status(200).json({
+success: true,
+message: "The goal is completed"
+});
+
+} catch (error) {
+return next(error);
+}
+});
+
+14.4 Delete Goal
+
+Allows users to delete their goal.
+
+router.delete("/:id", authmiddleware, async (req, res, next) => {
+try {
+
+await goalModel.findOneAndDelete({
+_id: req.params.id,
+});
+
+res.status(200).json({ message: "Goal deleted" });
+
+} catch (error) {
+next(error);
+}
+});
+
+15. Middleware Implementation
+Authentication Middleware
+
+Authentication middleware verifies the JWT token before granting access to protected routes.
+
+Functions:
+
+Extract token from header
+
+Verify token
+
+Attach user data to request
+
+Allow access if valid
+
+If token is missing or invalid, it returns:
+
+401 Unauthorized
+
+Error Middleware
+
+Error middleware handles application errors centrally.
+
+Responsibilities:
+
+Catch runtime errors
+
+Return structured JSON response
+
+Send appropriate HTTP status codes
+
+Example response:
+
+{
+  "success": false,
+  "message": "Something went wrong"
+}
+
+16. Database Development
+User Schema
+
+Fields:
+
+name
+
+email (unique)
+
+password (hashed)
+
+Goal Schema
+
+Fields:
+
+title
+
+completed
+
+userId (reference to User)
+
+Each goal is linked to a specific user.
+
+17. API Testing
+
+All APIs were tested using Thunder Client.
+
+Testing steps:
+
+Register user
+
+Login user
+
+Receive JWT token
+
+Send token in Authorization header
+
+Test CRUD APIs
+
+18. Project Execution Steps
+
+Start MongoDB server
+
+Run Node server
+
+node server.js
+
+
+Open Thunder Client
+
+Register new user
+
+Login and receive token
+
+Use token to access protected routes
+
+Perform CRUD operations
+
+19. Output Screenshots
+
+Project output includes:
+
+User Registration
+
+User Login
+
+JWT Token Response
+
+Goal Creation
+
+Protected Routes
+
+Goal Update
+
+Goal Deletion
+
+20. Demo Video
+
+The project demo video includes:
+
+User Registration
+
+Login Process
+
+JWT Token Generation
+
+Token usage in requests
+
+CRUD operations
+
+Error handling
+
+Google Drive Link:
+MicroGoal(Backend)
+
+21. Conclusion
+
+The MicroGoals Backend API successfully demonstrates a secure goal management system using Node.js and MongoDB.
+
+Key achievements:
+
+Secure authentication using JWT
+
+RESTful API implementation
+
+User-specific goal management
+
+Middleware-based route protection
+
+Centralized error handling
+
+This project provides a strong foundation for building scalable and secure backend systems for productivity applications.
